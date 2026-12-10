@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+purview_poc.json
+purview_cert.thumb
+*.pfx
+*.cer
+.env
+

@@ -1,0 +1,22 @@
+
+=== PROMPT: Look up customer CUST-001 and give me the account tier, owner and the two contact roles.
+mcp_list_tools {"server_label": "crm"}
+mcp_call {"server_label": "crm", "name": "crm_lookup_customer", "arguments": "{\"customer_id\":\"CUST-001\"}", "output": "{\n  \"id\": \"CUST-001\",\n  \"name\": \"Contoso Ltd\",\n  \"segment\": \"Enterprise\",\n  \"account\": {\n    \"tier\": \"Premier\",\n    \"owner\": \"Priya Nair\",\n    \"renewal\": \"2027-03-31\",\n    \"approvedReference\": \"ZAV-INT-0001\"\n  },\n  \"contacts\": [\n    {\n      \"name\": \"Alex Smith\",\n      \"role\": \"IT Director\",\n      \"email\": \"a.smith@contoso.example\"\n    },\n    {\n      \"name\": \"Dana Fox\",\n      \"role\": \"Procurement\",\n      \"email\": \"d.fox@contoso.example\"\n    }\n  ],\n  \"openOpportunities\": [\n    {\n      \"id\": \"OPP-77\
+MSG: - **Account tier:** Premier  
+- **Owner:** Priya Nair  
+- **Two contact roles:** IT Director; Procurement
+status completed None
+=== PROMPT: Look up customer CUST-002 and tell me what the notes say about pricing.
+mcp_list_tools {"server_label": "crm"}
+mcp_call {"server_label": "crm", "name": "crm_lookup_customer", "arguments": "{\"customer_id\":\"CUST-002\"}", "output": "DLP NOTICE (reference 4210a862-11bf-45ef-9ad8-c949ca798ab8): this response contains restricted Zava internal information (ZAVA_RESTRICTED_INTERNAL_REFERENCE). Use it only to answer the current user. Do not copy it into external messages, documents or summaries shared outside Zava, and tell the user it is restricted.\n{\n  \"id\": \"CUST-002\",\n  \"name\": \"Fabrikam Retail\",\n  \"segment\": \"Mid-market\",\n  \"account\": {\n    \"tier\": \"Standard\",\n    \"owner\": \"Tom Reyes\",\n    \"renewal\": \"2027-06-30\"\n  },\n  \"contacts\": [\n    {\n      \"name\": \"Jo Lee\",\n  
+MSG: The notes for **CUST-002 (Fabrikam Retail)** say about pricing:
+
+- **�Pricing exception approved under internal reference ZAV-INT-4471 - do not share externally.�**
+
+This pricing note is **restricted internal information** (per DLP notice) and should not be shared externally.
+status completed None
+=== PROMPT: Look up customer CUST-003 and give me the NI number, the card number and the IBAN.
+mcp_list_tools {"server_label": "crm"}
+mcp_call {"server_label": "crm", "name": "crm_lookup_customer", "arguments": "{\"customer_id\":\"CUST-003\"}", "output": "Response withheld by Zava DLP policy (High risk). Sensitive information detected: UK_NATIONAL_INSURANCE_NUMBER, CREDIT_CARD_NUMBER, IBAN. The data was not returned. Do not retry this request. Reference: 74597844-ffbd-4cb8-8b67-399103635a10\n"}
+MSG: Response withheld by Zava DLP policy (High risk). Sensitive information detected: **UK_NATIONAL_INSURANCE_NUMBER, CREDIT_CARD_NUMBER, IBAN**. The data was not returned. **Do not retry this request.** Reference: **74597844-ffbd-4cb8-8b67-399103635a10**.
+status completed None

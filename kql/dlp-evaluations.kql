@@ -1,0 +1,9 @@
+// Every DLP evaluation (one row per tools/call response inspected) - no sensitive values, only SIT names/paths/counts
+AppEvents
+| where TimeGenerated > ago(24h) and Name == 'DlpEvaluation'
+| extend p = Properties, m = Measurements
+| project TimeGenerated, tool = tostring(p.tool), decision = tostring(p.decision), risk = tostring(p.riskLevel),
+          sits = tostring(p.sits), allowListed = tostring(p.suppressedByAllowList), callerUpn = tostring(p.caller_upn),
+          callerApp = tostring(p.caller_appid), gatewayReq = tostring(p.gatewayRequestId), correlationId = tostring(p.correlationId),
+          engineMs = todouble(m.engineLatencyMs), totalMs = todouble(m.totalLatencyMs), fields = toint(m.fieldsInspected)
+| order by TimeGenerated desc

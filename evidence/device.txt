@@ -1,0 +1,10 @@
+connected
+policy ok
+rule ok
+
+Name                       Mode   Enabled
+----                       ----   -------
+Zava MCP inbound DLP (PoC) Enable    True
+
+
+DONE

@@ -1,0 +1,5 @@
+// Verdict summary and latency budget
+AppEvents
+| where TimeGenerated > ago(24h) and Name == 'DlpEvaluation'
+| summarize evaluations = count(), p50Total = percentile(todouble(Measurements.totalLatencyMs), 50), p95Total = percentile(todouble(Measurements.totalLatencyMs), 95)
+    by decision = tostring(Properties.decision), risk = tostring(Properties.riskLevel)

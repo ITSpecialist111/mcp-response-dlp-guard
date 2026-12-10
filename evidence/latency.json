@@ -1,0 +1,56 @@
+{
+ "crm-direct/CUST-001": {
+  "n": 12,
+  "p50": 159,
+  "p95": 182,
+  "max": 354,
+  "decisions": [
+   "n/a"
+  ]
+ },
+ "crm-direct/CUST-002": {
+  "n": 12,
+  "p50": 145,
+  "p95": 160,
+  "max": 175,
+  "decisions": [
+   "n/a"
+  ]
+ },
+ "crm-direct/CUST-003": {
+  "n": 12,
+  "p50": 145,
+  "p95": 156,
+  "max": 169,
+  "decisions": [
+   "n/a"
+  ]
+ },
+ "crm/CUST-001": {
+  "n": 12,
+  "p50": 150,
+  "p95": 166,
+  "max": 170,
+  "decisions": [
+   "n/a"
+  ]
+ },
+ "crm/CUST-002": {
+  "n": 12,
+  "p50": 157,
+  "p95": 168,
+  "max": 179,
+  "decisions": [
+   "WARN"
+  ]
+ },
+ "crm/CUST-003": {
+  "n": 12,
+  "p50": 156,
+  "p95": 167,
+  "max": 168,
+  "decisions": [
+   "BLOCK"
+  ]
+ }
+}

@@ -1,0 +1,18 @@
+{
+  "version": "1.0.0",
+  "decisions": { "High": "BLOCK", "Medium": "WARN", "Low": "ALLOW" },
+  "failMode": "closed",
+  "maxPayloadBytes": 1000000,
+  "sits": [
+    { "name": "UK_NATIONAL_INSURANCE_NUMBER", "purviewSit": "U.K. National Insurance Number (NINO)", "detector": "uk_nino", "tier": "High", "minCount": 1 },
+    { "name": "CREDIT_CARD_NUMBER", "purviewSit": "Credit Card Number", "detector": "credit_card", "tier": "High", "minCount": 1 },
+    { "name": "IBAN", "purviewSit": "International Banking Account Number (IBAN)", "detector": "iban", "tier": "High", "minCount": 1 },
+    { "name": "ZAVA_RESTRICTED_INTERNAL_REFERENCE", "purviewSit": "Custom SIT (regex)", "detector": "regex", "pattern": "\\bZAV-(?:INT|RES)-\\d{4}\\b", "tier": "Medium", "minCount": 1 },
+    { "name": "EMAIL_ADDRESS_BULK", "purviewSit": "Custom threshold (count >= 5)", "detector": "email", "tier": "Medium", "minCount": 5 }
+  ],
+  "allowList": {
+    "values": ["ZAV-INT-0001", "ZAV-INT-0002"],
+    "patterns": ["^ZAV-INT-000\\d$"]
+  }
+}
+
