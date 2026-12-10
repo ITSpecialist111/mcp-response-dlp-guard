@@ -1,0 +1,28 @@
+{
+  "tools": [
+    {
+      "name": "crm_lookup_customer",
+      "description": "Look up one Zava customer record by its id, for example CUST-001.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "customer_id": {
+            "type": "string",
+            "description": "Customer id such as CUST-001"
+          }
+        },
+        "required": [
+          "customer_id"
+        ]
+      }
+    },
+    {
+      "name": "crm_list_customers",
+      "description": "List the customer ids and names available.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      }
+    }
+  ]
+}

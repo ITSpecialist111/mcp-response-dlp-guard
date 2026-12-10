@@ -1,0 +1,46 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/teams/v1.29/MicrosoftTeams.schema.json",
+  "manifestVersion": "1.29",
+  "version": "1.0.0",
+  "id": "<new GUID>",
+  "developer": {
+    "name": "Zava",
+    "websiteUrl": "https://www.microsoft.com",
+    "privacyUrl": "https://privacy.microsoft.com",
+    "termsOfUseUrl": "https://www.microsoft.com/servicesagreement"
+  },
+  "name": {
+    "short": "Zava CRM (DLP-guarded)",
+    "full": "Zava CRM through AI Gateway with the DLP guard"
+  },
+  "description": {
+    "short": "Customer lookup via AI Gateway; sensitive data blocked before Cowork",
+    "full": "Looks up Zava customer records through the Azure AI Gateway. A DLP guard inspects each tool response and allows, warns or blocks it before it reaches Cowork."
+  },
+  "icons": {
+    "color": "color.png",
+    "outline": "outline.png"
+  },
+  "accentColor": "#0078D4",
+  "agentSkills": [
+    {
+      "folder": "./skills/zava-crm-lookup"
+    }
+  ],
+  "agentConnectors": [
+    {
+      "id": "zava-crm-gateway",
+      "displayName": "Zava CRM (AI Gateway, DLP-guarded)",
+      "description": "Customer records served through Azure AI Gateway and inspected by the Zava DLP guard",
+      "toolSource": {
+        "remoteMcpServer": {
+          "mcpServerUrl": "https://<your-gateway>.ai.gateway.azure.com/default/toolservers/crm/mcp",
+          "authorization": {
+            "type": "OAuthPluginVault",
+            "referenceId": "<OAuth client registration ID from the Teams Developer Portal>"
+          }
+        }
+      }
+    }
+  ]
+}

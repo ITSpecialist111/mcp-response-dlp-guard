@@ -75,13 +75,17 @@ Latency through the gateway (p50, 12 calls): direct 145-159 ms, guarded 150-157 
 | ![Policies](docs/screenshots/03-gateway-policies.png) | ![Entra permissions](docs/screenshots/04-entra-app-permissions.png) |
 | ![Native Purview](docs/screenshots/05-purview-native-copilot-dlp.png) | ![Agent 365 Tools](docs/screenshots/06-agent365-tools-crm-servers.png) |
 
+## Copilot Cowork
+The same gateway tool server and guard also protect Copilot Cowork through a small plugin (manifest, skill, MCP connector). Allow, warn and block were verified in Cowork. See [docs/COWORK.md](docs/COWORK.md), the sanitised plugin in [cowork/plugin](cowork/plugin) and screenshots in [cowork/screenshots](cowork/screenshots). Add-on video: **[YouTube link - add once published]**
 ## Known gaps
 
 1. Caller identity does not reach the backend: the gateway forwards no user token or request id, so audit rows have no UPN and Purview evaluates as a fixed user.
 2. The block is returned as an MCP `isError` over HTTP 200 (the gateway's own convention), not HTTP 403.
-3. Tested with a Foundry agent (Entra Agent ID) and Agent 365 Tools; not yet with Copilot Studio or the Microsoft 365 Copilot UI.
+3. Tested with a Foundry agent (Entra Agent ID), Agent 365 Tools and Copilot Cowork; not yet with Copilot Studio or Copilot Chat.
 4. Detectors are patterns plus checksums, not Purview classifiers. Policy is a JSON file.
 5. The Purview `processContent` leg depends on the app-scoped DLP policy finishing distribution (it showed `Pending` at the time of writing).
 6. This is a proof of concept: use a managed secret store and managed identity for production.
 
 See [docs/SETUP.md](docs/SETUP.md) to reproduce it.
+
+
