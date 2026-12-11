@@ -18,7 +18,7 @@ Screenshots: `cowork/screenshots/install-*.png`.
 ## What Cowork does
 Cowork asks the user to approve each tool call (the approval card shows the tool and the customer id). The skill in `cowork/plugin/skills/zava-crm-lookup/SKILL.md` tells it to answer only from the tool result, to obey a DLP notice, and to stop if a record is withheld.
 
-## Results (Diamond demo tenant, 10 Dec 2026)
+## Results (demo tenant, 10 Dec 2026)
 | Prompt | Guard verdict | What Cowork did | Screenshots |
 |---|---|---|---|
 | Summarise CUST-001 (Contoso) | ALLOW (Low) | Summarised the unchanged record | `allow-contoso-*` |
@@ -30,4 +30,4 @@ Each call appears as a `DlpEvaluation` row in App Insights (`kql/dlp-evaluations
 ## Limits
 - The guard still sees no caller identity: the gateway does not forward the user token, so audit rows carry no UPN.
 - The plugin was published to "Only you" for the demo. Use tenant controls in the Microsoft 365 admin center to limit or enable it more widely.
-- Detection is pattern and checksum based, not Purview classifiers; tune `dlp-guard/policy.json` to your data.
+- The local engine is pattern and checksum based; Purview `processContent` runs as a second, independent signal (see the README). Tune `dlp-guard/policy.json` to your data.

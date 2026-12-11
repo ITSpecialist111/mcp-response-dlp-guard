@@ -1,6 +1,7 @@
 import json,sys,subprocess,urllib.request
 tok=subprocess.check_output("az account get-access-token --resource https://ai.azure.com --query accessToken -o tsv",shell=True,text=True).strip()
-base="https://fdy-a365cplx-6awpka.services.ai.azure.com/api/projects/proj-a365cplx-6awpka"
+import os
+base=os.environ.get("FOUNDRY_PROJECT_URL","https://<your-foundry>.services.ai.azure.com/api/projects/<your-project>")
 prompt=sys.argv[1]
 body={"input":prompt,"agent_reference":{"type":"agent_reference","name":"aigw-crm-agent"}}
 r=urllib.request.Request(base+"/openai/v1/responses",data=json.dumps(body).encode(),headers={"Authorization":"Bearer "+tok,"Content-Type":"application/json"})

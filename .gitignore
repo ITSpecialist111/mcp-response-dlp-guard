@@ -5,4 +5,4 @@ purview_cert.thumb
 *.pfx
 *.cer
 .env
-
+*.local.ps1

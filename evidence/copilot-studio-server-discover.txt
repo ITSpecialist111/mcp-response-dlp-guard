@@ -1,0 +1,3 @@
+Gateway request log (App Insights AppRequests), Copilot Studio tool discovery, 11 Dec 2026
+12/11/2026 15:21:18 result=400 operation=server/discover auth=bearer-token apiType=mcp-backend error='Method server/discover is not supported.'
+12/11/2026 15:14:02 result=400 operation=server/discover auth=bearer-token apiType=mcp-backend error='Method server/discover is not supported.'

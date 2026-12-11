@@ -1,0 +1,2 @@
+Purview processContent latency in enforce mode (Application Insights DlpEvaluation, 11 Dec 2026, 21 calls): min 226 ms, median 475 ms, max 1024 ms.
+Query: AppEvents | where Name=='DlpEvaluation' and Properties.purviewMode=='enforce' | summarize min/percentile 50/max of Measurements.purviewLatencyMs

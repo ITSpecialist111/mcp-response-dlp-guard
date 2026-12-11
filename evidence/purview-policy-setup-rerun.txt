@@ -1,0 +1,7 @@
+Purview policy setup rerun - 2026-12-11 (sanitised)
+Command: pwsh -NoProfile -File tests\run_purview_setup.local.ps1
+Policy 'Zava MCP inbound DLP (PoC)': exists, Mode=Enable, Enabled=True, Workload includes Applications
+Rule 'Block high-risk SITs in tool responses': exists, Disabled=False, Mode=Enforce, GenerateAlert=True, RestrictAccess Upload/DownloadText
+Idempotent second run: "Policy exists - no change needed", "Rule exists - no change needed"
+DistributionStatus: Pending at time of capture (an earlier draft of the script issued Set-* calls that triggered redistribution);
+  runtime enforcement verified unaffected (CUST-003 purviewBlocked True).

@@ -29,7 +29,7 @@ def to_text(result):
 
 async def process(text, cid):
     """Returns {'blocked': bool, 'actions': [...], 'latencyMs': float, 'state': str}"""
-    t0 = time.perf_counter(); now = datetime.datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ")
+    t0 = time.perf_counter(); now = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     trunc = len(text) > MAXCH
     body = {"contentToProcess": {"contentEntries": [{"@odata.type": "microsoft.graph.processConversationMetadata", "identifier": cid, "content": {"@odata.type": "microsoft.graph.textContent", "data": text[:MAXCH]},
             "name": "MCP tool response", "correlationId": cid, "sequenceNumber": 0, "isTruncated": trunc, "createdDateTime": now, "modifiedDateTime": now}],

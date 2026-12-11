@@ -1,6 +1,6 @@
 """Deterministic DLP engine for structured JSON: flatten -> detect -> allow-list precedence -> tier -> verdict.
 Matched values are never returned or logged; only SIT names, counts and field paths."""
-import json, re, time, uuid
+import json, re, time, unicodedata, uuid
 
 TIERS = {"Low": 0, "Medium": 1, "High": 2}
 
@@ -20,11 +20,12 @@ def luhn_ok(digits):
 
 _CARD_BIN = re.compile(r"^(?:4\d{12}(?:\d{3}(?:\d{3})?)?|5[1-5]\d{14}|2(?:2[2-9]\d|[3-6]\d\d|7[01]\d|720)\d{12}|3[47]\d{13}|6(?:011|5\d\d)\d{12}|3(?:0[0-5]|[68]\d)\d{11})$")
 _CARD = re.compile(r"(?<![\d])(?:\d[ -]?){12,18}\d(?![\d])")
-_NINO = re.compile(r"\b[A-CEGHJ-PR-TW-Z][A-CEGHJ-NPR-TW-Z]\s?\d{2}\s?\d{2}\s?\d{2}\s?[A-D]\b", re.I)
+_NINO = re.compile(r"\b[A-CEGHJ-PR-TW-Z][A-CEGHJ-NPR-TW-Z][ \t]{0,2}\d{2}[ \t]{0,2}\d{2}[ \t]{0,2}\d{2}[ \t]{0,2}[A-D]\b")
+_NINO_CTX = re.compile(r"(?i:\b(?:ni|nino|n\.i\.|national\s+insurance(?:\s+(?:number|no\.?))?)\b[^A-Za-z0-9]{0,12})([A-CEGHJ-PR-TW-Z][A-CEGHJ-NPR-TW-Z][ \t]{0,2}\d{2}[ \t]{0,2}\d{2}[ \t]{0,2}\d{2}[ \t]{0,2}[A-D])\b", re.I)
 _NINO_BAD = {"BG", "GB", "NK", "KN", "TN", "NT", "ZZ"}
 _IBAN = re.compile(r"\b[A-Z]{2}\d{2}(?:[ ]?[A-Z0-9]{4}){2,7}(?:[ ]?[A-Z0-9]{1,4})?\b", re.I)
 _IBAN_LEN = {"GB": 22, "DE": 22, "FR": 27, "IE": 22, "NL": 18, "ES": 24, "IT": 27, "BE": 16, "CH": 21}
-_EMAIL = re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b")
+_EMAIL = re.compile(r"\b[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9-]{1,63}(?:\.[A-Za-z0-9-]{1,63})*\.[A-Za-z]{2,24}\b")
 
 
 def norm(v):
@@ -32,7 +33,10 @@ def norm(v):
 
 
 def d_uk_nino(s, cfg):
-    return [m.group(0) for m in _NINO.finditer(s) if m.group(0)[:2].upper() not in _NINO_BAD]
+    """Upper-case anywhere; any case only when a NI context word precedes it (avoids matching ordinary lower-case text)."""
+    out = [m.group(0) for m in _NINO.finditer(s) if m.group(0)[:2] not in _NINO_BAD]
+    out += [m.group(1) for m in _NINO_CTX.finditer(s) if m.group(1)[:2].upper() not in _NINO_BAD and m.group(1) not in out]
+    return out
 
 
 def d_credit_card(s, cfg):
@@ -48,8 +52,10 @@ def d_iban(s, cfg):
     out = []
     for m in _IBAN.finditer(s):
         v = re.sub(r"\s", "", m.group(0)).upper()
-        if _IBAN_LEN.get(v[:2], 0) != len(v):
+        n = _IBAN_LEN.get(v[:2], 0)
+        if not n or len(v) < n:
             continue
+        v = v[:n]
         r = v[4:] + v[:4]
         if int("".join(str(int(c, 36)) for c in r)) % 97 == 1:
             out.append(m.group(0))
@@ -113,7 +119,7 @@ def evaluate(policy, tool, caller, payload, correlation_id=None):
     raw = json.dumps(payload, default=str)
     if len(raw) > policy.cfg.get("maxPayloadBytes", 1_000_000):
         raise ValueError("payload_too_large")
-    items = flatten(payload)
+    items = [(pth, unicodedata.normalize("NFKC", s)) for pth, s in flatten(payload)]
     found, suppressed = {}, {}
     for sit in policy.cfg["sits"]:
         fn = DETECTORS[sit["detector"]]

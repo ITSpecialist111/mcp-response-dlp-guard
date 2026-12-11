@@ -1,0 +1,18 @@
+
+Name               : Zava MCP inbound DLP (PoC)
+Mode               : Enable
+Enabled            : True
+DistributionStatus : Pending
+Workload           : Exchange, SharePoint, OneDriveForBusiness, Applications
+WhenChangedUTC     : 11/12/2026 15:14:49
+
+
+
+Name           : Block high-risk SITs in tool responses
+Disabled       : False
+Mode           : Enforce
+RestrictAccess : {System.Collections.Hashtable, System.Collections.Hashtable}
+GenerateAlert  : {True}
+
+
+

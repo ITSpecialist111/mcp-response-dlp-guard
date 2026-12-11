@@ -12,6 +12,11 @@ import engine, telemetry, purview
 BACKEND = os.environ["BACKEND_URL"]
 BACKEND_KEY = os.environ.get("BACKEND_KEY", "")
 GUARD_KEY = os.environ.get("GUARD_KEY", "")
+if not GUARD_KEY and os.environ.get("ALLOW_NO_GUARD_KEY") != "1":
+    raise RuntimeError("GUARD_KEY is required (set ALLOW_NO_GUARD_KEY=1 only for local tests)")
+PURVIEW_ON_ERROR = os.environ.get("PURVIEW_ON_ERROR", "allow")  # allow | block: what enforce mode does when the Purview call fails
+PURVIEW_TIMEOUT = float(os.environ.get("PURVIEW_TIMEOUT_S", "3"))
+GUARDED_METHODS = ("tools/call", "resources/read", "prompts/get")
 PURVIEW_MODE = os.environ.get("PURVIEW_MODE", "off")  # off | shadow | enforce
 EVAL_TIMEOUT = float(os.environ.get("EVAL_TIMEOUT_MS", "1500")) / 1000
 POLICY = engine.Policy(json.load(open(os.path.join(os.path.dirname(__file__), "policy.json"))))
@@ -93,18 +98,20 @@ async def guard_message(msg, caller, req_tool, gw_id):
             asyncio.create_task(shadow_purview(purview.to_text(msg["result"]), cid, v["decision"]))
         elif PURVIEW_MODE == "enforce":
             try:
-                pv = await asyncio.wait_for(purview.process(purview.to_text(msg["result"]), cid), 3.0)
+                pv = await asyncio.wait_for(purview.process(purview.to_text(msg["result"]), cid), PURVIEW_TIMEOUT)
                 if PURVIEW_MODE == "enforce" and pv["blocked"] and v["decision"] != "BLOCK":
                     v = {**v, "decision": "BLOCK", "riskLevel": "High", "matches": v["matches"] + [{"sit": "PURVIEW_DLP_POLICY", "tier": "High", "count": 1, "paths": []}], "reason": v["reason"] + "; Purview DLP block"}
             except Exception as pe:
                 pv_err = type(pe).__name__
+                if PURVIEW_ON_ERROR == "block":
+                    raise RuntimeError("purview_unavailable:" + pv_err)
         msg = dict(msg); msg["result"] = enforce(msg["result"], v)
     except asyncio.TimeoutError:
         msg = dict(msg); msg["result"], err = fail_closed("timeout", cid, "timeout")
     except Exception as e:
-        msg = dict(msg); msg["result"], err = fail_closed(type(e).__name__, cid, str(e)[:80])
+        msg = dict(msg); msg["result"], err = fail_closed(type(e).__name__, cid, type(e).__name__)
     total = round((time.perf_counter() - t0) * 1000, 2)
-    props = {"tool": req_tool, "decision": v["decision"] if v else "BLOCK", "riskLevel": v["riskLevel"] if v else "Unknown",
+    props = {"tool": req_tool, "decision": "BLOCK" if (err or not v) else v["decision"], "riskLevel": v["riskLevel"] if v else "Unknown",
              "sits": ",".join(m["sit"] for m in v["matches"]) if v else "", "suppressedByAllowList": json.dumps(v["suppressedByAllowList"]) if v else "",
              "correlationId": cid, "policyVersion": POLICY.version, "caller_oid": caller.get("oid", ""), "caller_upn": caller.get("upn", ""),
              "caller_appid": caller.get("appid", ""), "client": caller.get("client", ""), "hdrNames": caller.get("hdrNames", ""), "gatewayRequestId": gw_id, "error": err or "", "purviewMode": PURVIEW_MODE, "purviewBlocked": str(pv["blocked"]) if pv else "", "purviewActions": ",".join(pv["actions"]) if pv else "", "purviewError": pv_err}
@@ -123,8 +130,10 @@ async def mcp(req: Request):
     if req.method == "POST":
         try:
             j = json.loads(body)
-            if isinstance(j, dict) and j.get("method") == "tools/call":
-                is_call = True; tool = (j.get("params") or {}).get("name")
+            if isinstance(j, list) and any(isinstance(x, dict) and x.get("method") in GUARDED_METHODS for x in j):
+                return JSONResponse({"jsonrpc": "2.0", "id": None, "error": {"code": -32600, "message": "JSON-RPC batches of guarded methods are not supported"}}, status_code=400)
+            if isinstance(j, dict) and j.get("method") in GUARDED_METHODS:
+                is_call = True; pr = j.get("params") or {}; tool = pr.get("name") or pr.get("uri")
         except Exception:
             pass
     r = await client.request(req.method, BACKEND, content=body, headers=fwd)

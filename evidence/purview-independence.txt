@@ -1,6 +1,6 @@
 Purview vs local engine, same text (11 Dec 2026, processContent app-only, plain-text content):
 iban lower ('iban gb82west12345698765432'): local(before fix)=ALLOW purview=BLOCK -> local engine now BLOCK (case-insensitive IBAN/NINO, tests/test_engine.py)
-Purview recognises each CUST-003 element on its own (NINO 'JA 48 29 13 C', card 5555 5555 5555 4444, IBAN): True / True / True
+Purview blocks (restrictAccess) on each CUST-003 element on its own (NINO 'JA 48 29 13 C', card 5555 5555 5555 4444, IBAN): blocked / blocked / blocked
 Purview NINO needs digits in pairs (JA 48 29 13 C); card detection needs a recognisable test number (5500 0000 0000 0004 is not matched).
-Enforce run v6 (see purview-enforce-kql.txt): CUST-003 local=BLOCK (NINO,CARD,IBAN) AND purviewBlocked=True purviewActions=restrictAccess (~230-770 ms).
+Enforce run (guard v9) (see purview-enforce-kql.txt): CUST-003 local=BLOCK (NINO,CARD,IBAN) AND purviewBlocked=True purviewActions=restrictAccess (median 0.47 s, 0.23-1.02 s over 21 calls).
 Earlier empty actions: guard sent json-escaped MCP result; Purview SITs need plain text. Fixed with purview.to_text().

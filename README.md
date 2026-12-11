@@ -34,7 +34,7 @@ flowchart LR
 1. The agent authenticates to the gateway with an Entra token and calls the `crm` tool server.
 2. The gateway has no custom response hook, so the **guard is registered as the backend**. It forwards the call to the real MCP server.
 3. The response JSON is flattened (nested objects and arrays) and run through the detectors. The allow-list is applied first.
-4. The verdict is returned: ALLOW (unchanged), WARN (notice prepended), BLOCK (MCP `isError` result with no values). Errors and timeouts fail **closed**.
+4. The verdict is returned: ALLOW (unchanged), WARN (notice prepended), BLOCK (MCP `isError` result with no values). Engine errors, timeouts and oversize payloads fail **closed**. In enforce mode a Purview error or timeout keeps the local verdict by default (`PURVIEW_ON_ERROR=allow`, logged as `purviewError`); set `PURVIEW_ON_ERROR=block` to fail closed on Purview too.
 5. Optionally the content is also sent to Purview `processContent` as a second signal (`PURVIEW_MODE=off|shadow|enforce`).
 6. Each evaluation is logged to App Insights without sensitive values.
 
@@ -80,17 +80,19 @@ The same gateway tool server and guard also protect Copilot Cowork through a sma
 ## Known gaps
 
 Closed:
-- **Purview coverage:** the synthetic record uses values Purview recognises (NINO written as `JA 48 29 13 C`, card `5555 5555 5555 4444`, IBAN). Purview now blocks on each of the three on its own, verified in `PURVIEW_MODE=enforce` (`evidence/purview-enforce-*.txt`, `evidence/purview-independence.txt`).
+- **Purview coverage:** the synthetic record uses values Purview recognises (NINO written as `JA 48 29 13 C`, card `5555 5555 5555 4444`, IBAN). Purview blocks on each of the three on its own, verified in `PURVIEW_MODE=enforce` (`evidence/purview-enforce-*.txt`, `evidence/purview-independence.txt`, `docs/screenshots/07-*`, `08-*`).
 - **Purview input:** send plain text, not escaped JSON, or its classifiers miss the values (`purview.to_text`).
-- **Local engine:** IBAN and NINO detection is now case-insensitive and handles compact IBANs (`tests/test_engine.py`). The guard blocks if either signal says block.
-- **Secrets:** the guard's keys, Application Insights connection string and Purview client secret are Container App secrets, not plain environment variables.
+- **Local engine:** IBAN and NINO detection is case-insensitive and handles compact IBANs (`tests/test_engine.py`: 3 scenarios and 25 edge cases, including false-positive checks such as times, references, UUIDs and ISO dates). The guard blocks if either signal says block.
+- **Secrets:** the guard key, Application Insights connection string and Purview client secret are Container App secrets, not plain environment variables.
+- **Policy creation:** `tests/purview_dlp_setup.ps1` creates or updates the Purview policy and rule idempotently (see `docs/SETUP.md`). It is still PowerShell-only: there is no portal UI for app-scoped policies today.
 
-Open (platform or scope limits):
-1. Caller identity does not reach the backend: the gateway forwards no user token or request id, so audit rows have no UPN and Purview evaluates as a fixed user.
-2. The block is returned as an MCP `isError` over HTTP 200 (the gateway's own convention), not HTTP 403.
-3. Tested with a Foundry agent (Entra Agent ID), Agent 365 Tools and Copilot Cowork; not yet with Copilot Studio or Copilot Chat.
-4. The Purview app-scoped DLP policy can only be created with `New-DlpCompliancePolicy` PowerShell today, and Purview's classifiers need realistic values and formats (the guard's own engine is the backstop for formats Purview misses).
-5. Proof of concept: for production use managed identity or a Key Vault reference instead of a client secret for the Purview call.
+Open (platform limits we cannot fix from the guard):
+1. **Caller identity:** the gateway forwards no user token or user headers to the backend (`hdrNames` in telemetry shows only gateway and platform headers), so audit rows have no UPN and Purview evaluates as a fixed user.
+2. **Block shape:** the block is returned as an MCP `isError` over HTTP 200 (the gateway's own convention), not HTTP 403. This is deliberate: the agent sees the reason and does not retry.
+3. **Copilot Studio:** sign-in works but the agent cannot load tools through the gateway, because the gateway rejects the `server/discover` method (`docs/COPILOT-STUDIO.md`). Foundry agent, Agent 365 Tools and Copilot Cowork are tested; Copilot Chat is not.
+4. **Purview scope limits:** Purview sees at most the first 20,000 characters of a response (`PURVIEW_MAX_CHARS`); the local engine inspects the whole payload. Batched JSON-RPC requests for guarded methods are rejected, and `tools/call`, `resources/read` and `prompts/get` results are all inspected.
+5. **Purview credential:** the Purview call uses a client secret held as a Container App secret. A Key Vault reference is the production route, but the demo tenant forces vault public access off and the environment has no VNet, so it could not be used (`evidence/keyvault-secret-ref.txt`, `docs/SETUP.md`). The guard now refuses to start without `GUARD_KEY`.
+6. **Purview classifier formats:** Purview's classifiers need realistic values and formats (for example, it did not match `5500 0000 0000 0004`). The local engine is the backstop.
 See [docs/SETUP.md](docs/SETUP.md) to reproduce it, and [docs/FAQ.md](docs/FAQ.md) for latency and false-positive questions.
 
 

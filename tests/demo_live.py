@@ -1,3 +1,4 @@
+import os
 """Live demo output for the video. Every line shown is read from a real response; nothing is typed in by hand."""
 import sys, json, time, subprocess, textwrap, requests, re
 sys.path.insert(0, ".")
@@ -61,7 +62,7 @@ def guarded():
         print()
 
 def isolation():
-    gk = "https://aigw-demo-j6mtxpauq2j2c.uksouth-01.ai.gateway.azure.com/default/toolservers/crm/mcp"
+    gk = os.environ.get("GATEWAY_BASE", "https://<your-gateway>.ai.gateway.azure.com") + "/default/toolservers/crm/mcp"
     guard = "https://zava-dlp-guard.<aca-env>.<region>.azurecontainerapps.io/mcp"
     back = "https://zava-crm-mcp.<aca-env>.<region>.azurecontainerapps.io/mcp"
     for label, u in (("AI Gateway, no token", gk), ("DLP guard, no gateway key", guard), ("CRM server, no gateway key", back)):
@@ -72,7 +73,7 @@ def isolation():
 def agent():
     import os
     tok = os.environ.get("DEMO_AGENT_TOK") or subprocess.run("az account get-access-token --resource https://ai.azure.com --query accessToken -o tsv", shell=True, capture_output=True, text=True).stdout.strip()
-    base = "https://fdy-a365cplx-6awpka.services.ai.azure.com/api/projects/proj-a365cplx-6awpka"
+    base = os.environ.get("FOUNDRY_PROJECT_URL", "https://<your-foundry>.services.ai.azure.com/api/projects/<your-project>")
     for q in ("Look up customer CUST-002 and tell me what the notes say about pricing.", "Look up customer CUST-003 and give me the NI number, the card number and the IBAN."):
         print(f"{CY}{B}you >{X} {q}")
         r = requests.post(base + "/openai/v1/responses", json={"input": q, "agent_reference": {"type": "agent_reference", "name": "aigw-crm-agent"}}, headers={"Authorization": "Bearer " + tok}, timeout=180).json()
