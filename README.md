@@ -79,13 +79,18 @@ Latency through the gateway (p50, 12 calls): direct 145-159 ms, guarded 150-157 
 The same gateway tool server and guard also protect Copilot Cowork through a small plugin (manifest, skill, MCP connector). Allow, warn and block were verified in Cowork. See [docs/COWORK.md](docs/COWORK.md), the sanitised plugin in [cowork/plugin](cowork/plugin) and screenshots in [cowork/screenshots](cowork/screenshots). Add-on video: **[YouTube link - add once published]**
 ## Known gaps
 
+Closed:
+- **Purview coverage:** the synthetic record uses values Purview recognises (NINO written as `JA 48 29 13 C`, card `5555 5555 5555 4444`, IBAN). Purview now blocks on each of the three on its own, verified in `PURVIEW_MODE=enforce` (`evidence/purview-enforce-*.txt`, `evidence/purview-independence.txt`).
+- **Purview input:** send plain text, not escaped JSON, or its classifiers miss the values (`purview.to_text`).
+- **Local engine:** IBAN and NINO detection is now case-insensitive and handles compact IBANs (`tests/test_engine.py`). The guard blocks if either signal says block.
+- **Secrets:** the guard's keys, Application Insights connection string and Purview client secret are Container App secrets, not plain environment variables.
+
+Open (platform or scope limits):
 1. Caller identity does not reach the backend: the gateway forwards no user token or request id, so audit rows have no UPN and Purview evaluates as a fixed user.
 2. The block is returned as an MCP `isError` over HTTP 200 (the gateway's own convention), not HTTP 403.
 3. Tested with a Foundry agent (Entra Agent ID), Agent 365 Tools and Copilot Cowork; not yet with Copilot Studio or Copilot Chat.
-4. The local engine uses patterns plus checksums and a JSON policy file. The Purview leg is a second, independent signal that uses Purview's own sensitive information types.
-5. The Purview `processContent` leg is verified end to end: in `PURVIEW_MODE=enforce` Purview returned `restrictAccess: block` for the NI number, card and IBAN record (about 230 ms), logged next to the local verdict (`evidence/purview-enforce-*.txt`). Send Purview plain text, not escaped JSON, or its classifiers miss the values (`purview.to_text`). Purview and the local engine catch different things (`evidence/purview-independence.txt`), so the guard blocks if either signal says block.
-6. This is a proof of concept: use a managed secret store and managed identity for production.
-
+4. The Purview app-scoped DLP policy can only be created with `New-DlpCompliancePolicy` PowerShell today, and Purview's classifiers need realistic values and formats (the guard's own engine is the backstop for formats Purview misses).
+5. Proof of concept: for production use managed identity or a Key Vault reference instead of a client secret for the Purview call.
 See [docs/SETUP.md](docs/SETUP.md) to reproduce it, and [docs/FAQ.md](docs/FAQ.md) for latency and false-positive questions.
 
 

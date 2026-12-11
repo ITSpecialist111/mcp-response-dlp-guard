@@ -20,9 +20,9 @@ def luhn_ok(digits):
 
 _CARD_BIN = re.compile(r"^(?:4\d{12}(?:\d{3}(?:\d{3})?)?|5[1-5]\d{14}|2(?:2[2-9]\d|[3-6]\d\d|7[01]\d|720)\d{12}|3[47]\d{13}|6(?:011|5\d\d)\d{12}|3(?:0[0-5]|[68]\d)\d{11})$")
 _CARD = re.compile(r"(?<![\d])(?:\d[ -]?){12,18}\d(?![\d])")
-_NINO = re.compile(r"\b[A-CEGHJ-PR-TW-Z][A-CEGHJ-NPR-TW-Z]\s?\d{2}\s?\d{2}\s?\d{2}\s?[A-D]\b")
+_NINO = re.compile(r"\b[A-CEGHJ-PR-TW-Z][A-CEGHJ-NPR-TW-Z]\s?\d{2}\s?\d{2}\s?\d{2}\s?[A-D]\b", re.I)
 _NINO_BAD = {"BG", "GB", "NK", "KN", "TN", "NT", "ZZ"}
-_IBAN = re.compile(r"\b[A-Z]{2}\d{2}(?:[ ]?[A-Z0-9]{4}){2,7}(?:[ ]?[A-Z0-9]{1,4})?\b")
+_IBAN = re.compile(r"\b[A-Z]{2}\d{2}(?:[ ]?[A-Z0-9]{4}){2,7}(?:[ ]?[A-Z0-9]{1,4})?\b", re.I)
 _IBAN_LEN = {"GB": 22, "DE": 22, "FR": 27, "IE": 22, "NL": 18, "ES": 24, "IT": 27, "BE": 16, "CH": 21}
 _EMAIL = re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b")
 
@@ -32,7 +32,7 @@ def norm(v):
 
 
 def d_uk_nino(s, cfg):
-    return [m.group(0) for m in _NINO.finditer(s) if m.group(0)[:2] not in _NINO_BAD]
+    return [m.group(0) for m in _NINO.finditer(s) if m.group(0)[:2].upper() not in _NINO_BAD]
 
 
 def d_credit_card(s, cfg):
@@ -47,7 +47,7 @@ def d_credit_card(s, cfg):
 def d_iban(s, cfg):
     out = []
     for m in _IBAN.finditer(s):
-        v = re.sub(r"\s", "", m.group(0))
+        v = re.sub(r"\s", "", m.group(0)).upper()
         if _IBAN_LEN.get(v[:2], 0) != len(v):
             continue
         r = v[4:] + v[:4]

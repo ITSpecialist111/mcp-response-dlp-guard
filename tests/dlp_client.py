@@ -4,7 +4,7 @@ Calls tools/call crm_lookup_customer through the AI Gateway with a delegated Ent
 import sys, json, time, subprocess, requests
 GW = "https://aigw-demo-j6mtxpauq2j2c.uksouth-01.ai.gateway.azure.com/default/toolservers/{}/mcp"
 H = {"Content-Type": "application/json", "Accept": "application/json, text/event-stream"}
-MARKERS = {"NINO": "JA 482913 C", "CARD": "5500 0000 0000 0004", "IBAN": "GB82 WEST", "RESTRICTED": "ZAV-INT-4471", "APPROVED": "ZAV-INT-0001"}
+MARKERS = {"NINO": "JA 48 29 13 C", "CARD": "5555 5555 5555 4444", "IBAN": "GB82 WEST", "RESTRICTED": "ZAV-INT-4471", "APPROVED": "ZAV-INT-0001"}
 
 def token():
     import os

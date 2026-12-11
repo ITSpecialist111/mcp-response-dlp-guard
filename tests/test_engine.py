@@ -17,7 +17,8 @@ for cid, (d, r) in exp.items():
 # edge cases
 cases = {
  "luhn-fail card": ("4111 1111 1111 1112", "ALLOW"), "bad NINO prefix": ("BG 123456 A", "ALLOW"), "iban bad checksum": ("GB82 WEST 1234 5698 7654 33", "ALLOW"),
- "card as number": (5500000000000004, "BLOCK"), "nested array": ({"a": [{"b": {"c": "NI JA482913C"}}]}, "BLOCK"), "5 emails": (["a@b.co","c@d.co","e@f.co","g@h.co","i@j.co"], "WARN"),
+ "card as number": (5555555555554444, "BLOCK"), "nested array": ({"a": [{"b": {"c": "NI JA482913C"}}]}, "BLOCK"), "5 emails": (["a@b.co","c@d.co","e@f.co","g@h.co","i@j.co"], "WARN"),
+ "lower-case IBAN": ("iban gb82west12345698765432", "BLOCK"), "lower-case NINO": ("ni ja 48 29 13 c", "BLOCK"), "compact IBAN": ("GB82WEST12345698765432", "BLOCK"), "lower-case bad checksum": ("gb82west12345698765433", "ALLOW"),
  "allow-listed token only": ("ZAV-INT-0002", "ALLOW"), "non-listed ref": ("ZAV-RES-1234", "WARN"), "mixed allow+high": ("ZAV-INT-0001 and JA 482913 C", "BLOCK")}
 for n, (p, d) in cases.items():
     v = engine.evaluate(pol, "t", {}, p); good = v["decision"] == d; ok &= good
