@@ -39,7 +39,7 @@ Store keys as Container App secrets and reference them with `secretref:`.
 2. For the DLP policy create a second app credential with `Exchange.ManageAsApp` and a certificate, then connect to Security & Compliance PowerShell app-only (`tests/purview_app_cert.py`, `tests/purview_app_exo.py`).
 3. Run `tests/purview_dlp_setup.ps1` to create the policy `Zava MCP inbound DLP (PoC)` (location type `Applications`, Entra-registered app) and the rule that restricts access on the three high-risk SITs. This must be done in PowerShell; the portal cannot target an Entra app today.
 4. Check distribution with `tests/check_policy.ps1`. Probe the API with `tests/purview_probe.py` (`protectionScopes/compute`, `processContent`).
-5. Set `PURVIEW_MODE=shadow` first, then `enforce` once `policyActions` are returned.
+5. Set `PURVIEW_MODE=shadow` first, then `enforce` once `policyActions` are returned. Test with realistic text: Purview's classifiers need valid, recognisable values (for example a real-format IBAN).
 
 ## 4. Telemetry
 

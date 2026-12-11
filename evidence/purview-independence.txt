@@ -1,0 +1,6 @@
+Purview vs local engine, same text (11 Dec 2026, processContent app-only):
+iban lower ('iban gb82west12345698765432'): local=ALLOW  purview=BLOCK  (Purview-only catch)
+NI plain ('QQ123456C' invalid prefix):       local=ALLOW  purview=no action
+IBAN DE / Amex / visa 4111111111111111:      local=BLOCK  purview=BLOCK
+Enforce run CUST-003: local=BLOCK (NINO,CARD,IBAN) AND purviewBlocked=True purviewActions=restrictAccess (229 ms) - see purview-enforce-kql.txt
+Root cause of earlier empty actions: guard sent json-escaped MCP result; Purview SITs need plain text. Fixed with purview.to_text() (guard v5).

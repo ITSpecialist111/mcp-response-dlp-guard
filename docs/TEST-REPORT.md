@@ -36,4 +36,4 @@ Every evaluation is logged to App Insights with verdict, SIT names, correlation 
 
 ## 8. Purview processContent
 
-The app-only call works (`evidence/purview-probe-*.txt`: `protectionScopes/compute` 200, `processContent` 200). The app-scoped DLP policy was created and enabled, but distribution status was still `Pending` (`evidence/purview-policy-status.txt`), so no policy actions were returned yet. The guard runs this leg in shadow mode.
+The app-only call works (`evidence/purview-probe-*.txt`: `protectionScopes/compute` 200, `processContent` 200). The app-scoped DLP policy distributed (`evidence/purview-policy-status.txt`) and, with plain-text content, `processContent` returns `restrictAccess: block`. Enforce run on the NI number, card and IBAN record: Purview blocked in about 230 ms alongside the local engine (`evidence/purview-enforce-client.txt`, `evidence/purview-enforce-kql.txt`). Purview alone also blocks a lower-case IBAN the local engine allows (`evidence/purview-independence.txt`).

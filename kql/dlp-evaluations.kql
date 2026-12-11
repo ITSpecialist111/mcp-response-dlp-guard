@@ -5,5 +5,6 @@ AppEvents
 | project TimeGenerated, tool = tostring(p.tool), decision = tostring(p.decision), risk = tostring(p.riskLevel),
           sits = tostring(p.sits), allowListed = tostring(p.suppressedByAllowList), callerUpn = tostring(p.caller_upn),
           callerApp = tostring(p.caller_appid), gatewayReq = tostring(p.gatewayRequestId), correlationId = tostring(p.correlationId),
-          engineMs = todouble(m.engineLatencyMs), totalMs = todouble(m.totalLatencyMs), fields = toint(m.fieldsInspected)
+          engineMs = todouble(m.engineLatencyMs), totalMs = todouble(m.totalLatencyMs), fields = toint(m.fieldsInspected),
+          purviewMode = tostring(p.purviewMode), purviewBlocked = tostring(p.purviewBlocked), purviewActions = tostring(p.purviewActions), purviewMs = todouble(m.purviewLatencyMs), purviewError = tostring(p.purviewError)
 | order by TimeGenerated desc

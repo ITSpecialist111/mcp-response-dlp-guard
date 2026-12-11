@@ -16,6 +16,17 @@ async def token():
     j = r.json(); _tok["v"] = j["access_token"]; _tok["exp"] = time.time() + int(j.get("expires_in", 3000)); return _tok["v"]
 
 
+def to_text(result):
+    """Flatten an MCP result to the readable text Purview classifiers expect (escaped JSON hides SIT patterns)."""
+    parts = []
+    for item in (result or {}).get("content", []) or []:
+        if isinstance(item, dict) and isinstance(item.get("text"), str):
+            parts.append(item["text"])
+    if (result or {}).get("structuredContent") is not None:
+        parts.append(json.dumps(result["structuredContent"], indent=2, default=str))
+    return "\n".join(parts) if parts else json.dumps(result, indent=2, default=str)
+
+
 async def process(text, cid):
     """Returns {'blocked': bool, 'actions': [...], 'latencyMs': float, 'state': str}"""
     t0 = time.perf_counter(); now = datetime.datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ")

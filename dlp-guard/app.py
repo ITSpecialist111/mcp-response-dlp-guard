@@ -90,10 +90,10 @@ async def guard_message(msg, caller, req_tool, gw_id):
     try:
         v = await run_eval(req_tool, caller, msg["result"], cid)
         if PURVIEW_MODE == "shadow":
-            asyncio.create_task(shadow_purview(json.dumps(msg["result"], default=str), cid, v["decision"]))
+            asyncio.create_task(shadow_purview(purview.to_text(msg["result"]), cid, v["decision"]))
         elif PURVIEW_MODE == "enforce":
             try:
-                pv = await asyncio.wait_for(purview.process(json.dumps(msg["result"], default=str), cid), 3.0)
+                pv = await asyncio.wait_for(purview.process(purview.to_text(msg["result"]), cid), 3.0)
                 if PURVIEW_MODE == "enforce" and pv["blocked"] and v["decision"] != "BLOCK":
                     v = {**v, "decision": "BLOCK", "riskLevel": "High", "matches": v["matches"] + [{"sit": "PURVIEW_DLP_POLICY", "tier": "High", "count": 1, "paths": []}], "reason": v["reason"] + "; Purview DLP block"}
             except Exception as pe:

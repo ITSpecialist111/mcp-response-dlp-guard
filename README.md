@@ -82,10 +82,10 @@ The same gateway tool server and guard also protect Copilot Cowork through a sma
 1. Caller identity does not reach the backend: the gateway forwards no user token or request id, so audit rows have no UPN and Purview evaluates as a fixed user.
 2. The block is returned as an MCP `isError` over HTTP 200 (the gateway's own convention), not HTTP 403.
 3. Tested with a Foundry agent (Entra Agent ID), Agent 365 Tools and Copilot Cowork; not yet with Copilot Studio or Copilot Chat.
-4. Detectors are patterns plus checksums, not Purview classifiers. Policy is a JSON file.
-5. The Purview `processContent` leg depends on the app-scoped DLP policy finishing distribution (it showed `Pending` at the time of writing).
+4. The local engine uses patterns plus checksums and a JSON policy file. The Purview leg is a second, independent signal that uses Purview's own sensitive information types.
+5. The Purview `processContent` leg is verified end to end: in `PURVIEW_MODE=enforce` Purview returned `restrictAccess: block` for the NI number, card and IBAN record (about 230 ms), logged next to the local verdict (`evidence/purview-enforce-*.txt`). Send Purview plain text, not escaped JSON, or its classifiers miss the values (`purview.to_text`). Purview and the local engine catch different things (`evidence/purview-independence.txt`), so the guard blocks if either signal says block.
 6. This is a proof of concept: use a managed secret store and managed identity for production.
 
-See [docs/SETUP.md](docs/SETUP.md) to reproduce it.
+See [docs/SETUP.md](docs/SETUP.md) to reproduce it, and [docs/FAQ.md](docs/FAQ.md) for latency and false-positive questions.
 
 
