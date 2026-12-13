@@ -1,0 +1,84 @@
+<!--
+  Azure API Management (AI Gateway) inbound policy for zava-dlp-guard.
+  Unlocks true per-user Purview processContent / protectionScopes and per-user Agent 365 attribution:
+    1. Strips any client-supplied identity/gateway headers to prevent spoofing.
+    2. Validates the caller's Microsoft Entra ID bearer token.
+    3. Extracts verified oid, upn, appid, and Entra Agent ID (act.sub / xms_act_fct) into headers
+       consumed by dlp-guard/app.py (caller_context) and dlp-guard/purview.py (user_id).
+    4. Injects X-Gateway-Key from a Key Vault-backed APIM Named Value ({{zava-dlp-guard-key}}).
+    5. Removes the raw Authorization header before forwarding to the guard (least privilege).
+
+  Replace {{entra-tenant-id}} and {{mcp-api-audience}} with APIM Named Values or literal IDs.
+-->
+<policies>
+  <inbound>
+    <base />
+
+    <!-- 1. Prevent header spoofing from callers -->
+    <set-header name="x-ms-user-id" exists-action="delete" />
+    <set-header name="x-ms-agent-id" exists-action="delete" />
+    <set-header name="x-ms-caller-upn" exists-action="delete" />
+    <set-header name="x-ms-caller-appid" exists-action="delete" />
+    <set-header name="x-gateway-key" exists-action="delete" />
+
+    <!-- 2. Validate Microsoft Entra ID bearer token -->
+    <validate-azure-ad-token tenant-id="{{entra-tenant-id}}"
+                             header-name="Authorization"
+                             failed-validation-httpcode="401"
+                             failed-validation-error-message="Unauthorized: valid Entra bearer token required"
+                             output-token-variable-name="callerJwt">
+      <audiences>
+        <audience>{{mcp-api-audience}}</audience>
+      </audiences>
+    </validate-azure-ad-token>
+
+    <!-- 3. Forward verified user & Entra Agent ID claims to zava-dlp-guard -->
+    <set-header name="x-ms-user-id" exists-action="override">
+      <value>@{
+        var jwt = (Jwt)context.Variables["callerJwt"];
+        return jwt.Claims.GetValueOrDefault("oid", "");
+      }</value>
+    </set-header>
+    <set-header name="x-ms-caller-upn" exists-action="override">
+      <value>@{
+        var jwt = (Jwt)context.Variables["callerJwt"];
+        return jwt.Claims.GetValueOrDefault("upn", jwt.Claims.GetValueOrDefault("preferred_username", ""));
+      }</value>
+    </set-header>
+    <set-header name="x-ms-caller-appid" exists-action="override">
+      <value>@{
+        var jwt = (Jwt)context.Variables["callerJwt"];
+        return jwt.Claims.GetValueOrDefault("appid", jwt.Claims.GetValueOrDefault("azp", ""));
+      }</value>
+    </set-header>
+    <set-header name="x-ms-agent-id" exists-action="override">
+      <value>@{
+        var jwt = (Jwt)context.Variables["callerJwt"];
+        var actRaw = jwt.Claims.GetValueOrDefault("act", "");
+        if (!string.IsNullOrEmpty(actRaw)) {
+          try {
+            var actObj = Newtonsoft.Json.Linq.JObject.Parse(actRaw);
+            var sub = (string)actObj["sub"];
+            if (!string.IsNullOrEmpty(sub)) return sub;
+          } catch {}
+        }
+        return jwt.Claims.GetValueOrDefault("xms_act_fct", jwt.Claims.GetValueOrDefault("appid", jwt.Claims.GetValueOrDefault("azp", "")));
+      }</value>
+    </set-header>
+
+    <!-- 4. Authenticate gateway-to-guard call via Key Vault-backed Named Value and drop raw caller token -->
+    <set-header name="x-gateway-key" exists-action="override">
+      <value>{{zava-dlp-guard-key}}</value>
+    </set-header>
+    <set-header name="Authorization" exists-action="delete" />
+  </inbound>
+  <backend>
+    <base />
+  </backend>
+  <outbound>
+    <base />
+  </outbound>
+  <on-error>
+    <base />
+  </on-error>
+</policies>
