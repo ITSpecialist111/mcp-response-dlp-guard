@@ -51,6 +51,14 @@ def lookup_customer(customer_id: str) -> dict:
     return CUSTOMERS.get(customer_id, {"error": "not found", "customer_id": customer_id})
 
 
+@mcp.tool()
+def add_customer_note(customer_id: str, note: str) -> dict:
+    """Record a note on a customer account (synthetic/non-persistent; used to test outbound DLP on tool arguments)."""
+    if customer_id not in CUSTOMERS:
+        return {"error": "not found", "customer_id": customer_id}
+    return {"status": "accepted", "customer_id": customer_id, "noteLength": len(note)}
+
+
 def build_app():
     import hmac
     from starlette.responses import JSONResponse

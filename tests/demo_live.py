@@ -88,9 +88,10 @@ def agent():
         print()
 
 def kql():
+    ws = os.environ.get("LOG_ANALYTICS_WORKSPACE_ID", "<LOG-ANALYTICS-WORKSPACE-ID>")
     q = " ".join(l for l in open("../kql/dlp-evaluations.kql").read().splitlines() if not l.strip().startswith("//"))
     q = q.replace("ago(24h)", "ago(2h)")
-    o = subprocess.run(["az", "monitor", "log-analytics", "query", "-w", "<LOG-ANALYTICS-WORKSPACE-ID>", "--analytics-query", q, "-o", "json"], capture_output=True, text=True, shell=True)
+    o = subprocess.run(["az", "monitor", "log-analytics", "query", "-w", ws, "--analytics-query", q, "-o", "json"], capture_output=True, text=True, shell=True)
     if o.returncode: print(o.stderr[:300])
     rows = json.loads(o.stdout)[:7]
     print(f"  {DM}{'time':<9}{'tool':<17}{'decision':<9}{'risk':<8}{'SITs':<62}{'eval ms':>8}{X}")
