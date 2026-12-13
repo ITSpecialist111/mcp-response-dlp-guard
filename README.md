@@ -111,6 +111,17 @@ Open (platform limits we cannot fix from the guard):
 5. **Purview credential:** the Purview call uses a client secret held as a Container App secret. A Key Vault reference is the production route, but the demo tenant forces vault public access off and the environment has no VNet, so it could not be used (`evidence/keyvault-secret-ref.txt`, `docs/SETUP.md`). The guard refuses to start without `GUARD_KEY`.
 6. **Purview classifier formats:** Purview's classifiers need realistic values and formats (for example, it did not match `5500 0000 0000 0004`). The local engine is the backstop.
 
+## Design notes: why this lives as a thin proxy today
+
+Microsoft already ships the underlying security primitives used here — Purview `protectionScopes/compute` + `processContent` + `contentActivities`, Azure AI Content Safety Prompt Shields, Azure AI Gateway, Agent 365 Tools, and Defender XDR alert correlation. A thin MCP-aware proxy bridges four practical trade-offs that are hard to solve generically in a multi-tenant gateway today:
+
+1. **Latency vs. inline enforcement:** In our live Diamond tenant runs ([evidence/live-v11-bidirectional-xpia-kql.txt](evidence/live-v11-bidirectional-xpia-kql.txt)), Purview `processContent` adds ~500–900 ms per leg (`uploadText` and `downloadText`) and Prompt Shields adds ~65–170 ms (281 ms on `tools/list`), while the local deterministic engine runs in **0.1–0.8 ms**. Pairing a sub-millisecond local check with scope-first Purview and Prompt Shields lets teams tune the latency/assurance trade-off per tool or agent.
+2. **MCP schema safety & false-positive control:** Generic HTTP proxies risk breaking strict MCP client schemas or triggering agent retry loops. Enforcing MCP `isError: true` over HTTP 200 with "do not retry", flattening JSON-in-string payloads (because Purview classifiers miss SITs inside escaped JSON), validating checksums (Luhn / mod-97), and applying allow-list precedence (`ZAV-INT-0001`) require MCP-protocol awareness.
+3. **Graded actions beyond binary allow/block:** Native Purview and Agent 365 controls are binary (allow or block). Real enterprise workflows often need `WARN` (handling notice injected into tool context) or in-place `REDACT` (masking sensitive fields while letting safe fields flow).
+4. **Zero-trust identity across hops:** Evaluating Purview per user without leaking the caller's Entra bearer token to an untrusted third-party MCP server requires stripping raw tokens and forwarding verified identity claims (`x-ms-user-id` / `x-ms-agent-id`), as shown in [infra/apim-mcp-identity-policy.xml](infra/apim-mcp-identity-policy.xml).
+
+As Azure AI Gateway and Agent 365 Tool Threat Protection mature, parts of this layer will likely converge natively into the gateway; until then, this proxy provides real-time bidirectional enforcement today on top of Microsoft's own APIs.
+
 ## Roadmap
 
 Planned next enhancements to deepen alignment with Microsoft Purview, Agent 365, and Azure AI Gateway:
